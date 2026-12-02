@@ -3,6 +3,10 @@ name = "robosync"
 version = "0.1.0"
 description = "Synthetic robot data capture and sync-quality tools"
 requires-python = ">=3.10"
+dependencies = ["pyarrow>=14"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
 
 [build-system]
 requires = ["setuptools>=68"]

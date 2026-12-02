@@ -154,6 +154,10 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
+data/
+*.parquet
+*.egg-info/
+
 # pytype static type analyzer
 .pytype/
 
