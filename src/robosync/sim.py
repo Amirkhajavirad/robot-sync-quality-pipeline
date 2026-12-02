@@ -1,7 +1,7 @@
 import math
 import random
 
-from robosync.models import Episode, FrameSample, JointSample, TaskEvent
+from robosync.models import ClockSample, Episode, FrameSample, JointSample, TaskEvent
 
 NS_PER_S = 1_000_000_000
 EVENT_SEQUENCE = ("reach", "grasp", "lift", "place", "release")
@@ -71,3 +71,16 @@ def simulate_episode(
         camera=tuple(simulate_camera_frames(duration_s, camera_rate_hz, start_ns)),
         events=tuple(simulate_task_events(duration_s, start_ns, seed + 1)),
     )
+
+
+def simulate_clock_samples(duration_s, rate_hz, start_wall_ns, start_mono_ns=42_000_000_000):
+    """Clean clock readings: both clocks advance in perfect step."""
+    _check_stream_args(duration_s, rate_hz)
+    n_samples = round(duration_s * rate_hz)
+    samples = []
+    for i in range(n_samples):
+        elapsed = (i * NS_PER_S) // rate_hz
+        samples.append(
+            ClockSample(seq=i, wall_ns=start_wall_ns + elapsed, mono_ns=start_mono_ns + elapsed)
+        )
+    return samples
