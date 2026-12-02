@@ -23,7 +23,13 @@ def test_round_trip_equal(tmp_path):
 def test_expected_files_created(tmp_path):
     write_episode(make_episode(), tmp_path / "ep0")
     names = {p.name for p in (tmp_path / "ep0").iterdir()}
-    assert names == {"joint.parquet", "camera.parquet", "events.parquet", "meta.json"}
+    assert names == {
+        "joint.parquet",
+        "camera.parquet",
+        "events.parquet",
+        "clock.parquet",
+        "meta.json",
+    }
 
 
 def test_timestamps_stored_as_int64(tmp_path):

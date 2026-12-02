@@ -62,17 +62,6 @@ def simulate_task_events(duration_s, start_ns, seed):
     ]
 
 
-def simulate_episode(
-    duration_s, start_ns, seed, joint_rate_hz=100, camera_rate_hz=30, n_joints=6
-):
-    return Episode(
-        episode_id=f"synthetic-seed{seed}",
-        joint=tuple(simulate_joint_states(duration_s, joint_rate_hz, start_ns, seed, n_joints)),
-        camera=tuple(simulate_camera_frames(duration_s, camera_rate_hz, start_ns)),
-        events=tuple(simulate_task_events(duration_s, start_ns, seed + 1)),
-    )
-
-
 def simulate_clock_samples(duration_s, rate_hz, start_wall_ns, start_mono_ns=42_000_000_000):
     """Clean clock readings: both clocks advance in perfect step."""
     _check_stream_args(duration_s, rate_hz)
@@ -84,3 +73,21 @@ def simulate_clock_samples(duration_s, rate_hz, start_wall_ns, start_mono_ns=42_
             ClockSample(seq=i, wall_ns=start_wall_ns + elapsed, mono_ns=start_mono_ns + elapsed)
         )
     return samples
+
+
+def simulate_episode(
+    duration_s,
+    start_ns,
+    seed,
+    joint_rate_hz=100,
+    camera_rate_hz=30,
+    n_joints=6,
+    clock_rate_hz=1,
+):
+    return Episode(
+        episode_id=f"synthetic-seed{seed}",
+        joint=tuple(simulate_joint_states(duration_s, joint_rate_hz, start_ns, seed, n_joints)),
+        camera=tuple(simulate_camera_frames(duration_s, camera_rate_hz, start_ns)),
+        events=tuple(simulate_task_events(duration_s, start_ns, seed + 1)),
+        clock=tuple(simulate_clock_samples(duration_s, clock_rate_hz, start_ns)),
+    )

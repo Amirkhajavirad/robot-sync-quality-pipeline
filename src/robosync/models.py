@@ -29,6 +29,15 @@ class TaskEvent:
 
 
 @dataclass(frozen=True)
+class ClockSample:
+    """The wall clock and a monotonic clock, read at the same moment."""
+
+    seq: int
+    wall_ns: int    # wall clock: can be stepped by NTP or a person
+    mono_ns: int    # monotonic clock: only moves forward, steadily
+
+
+@dataclass(frozen=True)
 class Episode:
     """One recording session: every stream, captured together."""
 
@@ -36,12 +45,4 @@ class Episode:
     joint: tuple[JointSample, ...]
     camera: tuple[FrameSample, ...]
     events: tuple[TaskEvent, ...]
-
-
-@dataclass(frozen=True)
-class ClockSample:
-    """The wall clock and a monotonic clock, read at the same moment."""
-
-    seq: int
-    wall_ns: int    # wall clock: can be stepped by NTP or a person
-    mono_ns: int    # monotonic clock: only moves forward, steadily
+    clock: tuple[ClockSample, ...] = ()

@@ -4,9 +4,9 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from robosync.models import Episode, FrameSample, JointSample, TaskEvent
+from robosync.models import ClockSample, Episode, FrameSample, JointSample, TaskEvent
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 JOINT_SCHEMA = pa.schema(
     [
@@ -29,10 +29,17 @@ EVENTS_SCHEMA = pa.schema(
         ("name", pa.string()),
     ]
 )
+CLOCK_SCHEMA = pa.schema(
+    [
+        ("seq", pa.int64()),
+        ("wall_ns", pa.int64()),
+        ("mono_ns", pa.int64()),
+    ]
+)
 
 
 def write_episode(episode: Episode, directory) -> None:
-    """Write an episode as three Parquet files plus meta.json (written last)."""
+    """Write an episode as four Parquet files plus meta.json (written last)."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
 
@@ -64,10 +71,19 @@ def write_episode(episode: Episode, directory) -> None:
         },
         schema=EVENTS_SCHEMA,
     )
+    clock_table = pa.table(
+        {
+            "seq": [c.seq for c in episode.clock],
+            "wall_ns": [c.wall_ns for c in episode.clock],
+            "mono_ns": [c.mono_ns for c in episode.clock],
+        },
+        schema=CLOCK_SCHEMA,
+    )
 
     pq.write_table(joint_table, directory / "joint.parquet")
     pq.write_table(camera_table, directory / "camera.parquet")
     pq.write_table(events_table, directory / "events.parquet")
+    pq.write_table(clock_table, directory / "clock.parquet")
 
     meta = {"schema_version": SCHEMA_VERSION, "episode_id": episode.episode_id}
     meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
@@ -84,6 +100,7 @@ def read_episode(directory) -> Episode:
     joint_rows = pq.read_table(directory / "joint.parquet").to_pylist()
     camera_rows = pq.read_table(directory / "camera.parquet").to_pylist()
     events_rows = pq.read_table(directory / "events.parquet").to_pylist()
+    clock_rows = pq.read_table(directory / "clock.parquet").to_pylist()
 
     return Episode(
         episode_id=meta["episode_id"],
@@ -97,5 +114,9 @@ def read_episode(directory) -> Episode:
         ),
         events=tuple(
             TaskEvent(seq=r["seq"], t_ns=r["t_ns"], name=r["name"]) for r in events_rows
+        ),
+        clock=tuple(
+            ClockSample(seq=r["seq"], wall_ns=r["wall_ns"], mono_ns=r["mono_ns"])
+            for r in clock_rows
         ),
     )

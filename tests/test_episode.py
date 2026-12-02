@@ -74,3 +74,9 @@ def test_episode_deterministic():
 def test_camera_frame_idx_matches_seq():
     frames = simulate_camera_frames(duration_s=3.0, rate_hz=30, start_ns=START_NS)
     assert all(f.frame_idx == f.seq for f in frames)
+
+
+def test_episode_has_clock_stream():
+    ep = simulate_episode(duration_s=3.0, start_ns=START_NS, seed=0)
+    assert len(ep.clock) == 3
+    assert ep.clock[0].wall_ns == START_NS
