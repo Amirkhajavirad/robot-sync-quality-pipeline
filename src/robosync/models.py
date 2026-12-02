@@ -5,6 +5,34 @@ from dataclasses import dataclass
 class JointSample:
     """One snapshot of all joint positions at a single instant."""
 
-    seq: int                       # sample counter: 0, 1, 2, ...
-    t_ns: int                      # timestamp in nanoseconds (int, not float!)
-    positions: tuple[float, ...]   # one angle per joint, in radians
+    seq: int
+    t_ns: int
+    positions: tuple[float, ...]
+
+
+@dataclass(frozen=True)
+class FrameSample:
+    """One camera frame, described only by its counter (no pixels)."""
+
+    seq: int          # our own capture counter
+    t_ns: int         # when we received the frame
+    frame_idx: int    # counter stamped by the camera itself
+
+
+@dataclass(frozen=True)
+class TaskEvent:
+    """A named moment in the task, e.g. 'grasp'. Irregular in time."""
+
+    seq: int
+    t_ns: int
+    name: str
+
+
+@dataclass(frozen=True)
+class Episode:
+    """One recording session: every stream, captured together."""
+
+    episode_id: str
+    joint: tuple[JointSample, ...]
+    camera: tuple[FrameSample, ...]
+    events: tuple[TaskEvent, ...]
