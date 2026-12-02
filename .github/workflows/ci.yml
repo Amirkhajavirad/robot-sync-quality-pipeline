@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install the package and test tools
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run the tests
+        run: python -m pytest -q
+
+      - name: Smoke test the command line
+        shell: bash
+        run: |
+          robosync generate data/ci_good --duration 5
+          robosync report data/ci_good
+          robosync generate data/ci_bad --duration 5 --drop-frames "20,21,22" --clock-jump-at 2 --clock-jump-ms=-1500
+          # a damaged episode must make the report exit with code 1
+          if robosync report data/ci_bad; then echo "expected issues, got a clean report"; exit 1; fi
