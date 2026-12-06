@@ -114,3 +114,40 @@ about 266 ms after the last SUBTASK_END. The event messages also carry
 
 These are false alarms. The report assumes the event window equals the
 recording window and the rate equals the nominal rate. Neither holds here.
+
+## Milestone 11: checking real episodes
+
+Method: rates and spans are measured from the timestamps; lost camera frames are
+judged by capture timestamps; the camera clock offset is fitted with a standard
+error. Four episodes, all from the waste_disposal task, all recorded on 2026-08-17.
+
+### Predictions vs results (my predictions)
+
+| Prediction | Result | Right / wrong |
+|---|---|---|
+| 0-2 frames missing by capture time | 0, 0, 1, 1 | Right |
+| No joint issues | none | Right |
+| Drift error bar of several hundred ppm, so no drift warning | error bars 170-317 ppm, but two episodes still flagged (+605, +787 ppm) | Wrong |
+
+### Results per episode
+
+| Episode | Span (s) | Joint Hz | Cam Hz | Missing (arrival) | Missing (capture) | Offset jitter (ms) | Drift (ppm) |
+|---|---|---|---|---|---|---|---|
+| 103108 | 10.23 | 201.1 | 30.0 | 28 | 0 | 45.8 | -152 +/- 189 |
+| 103129 | 12.46 | 201.0 | 30.0 | 49 | 0 | 76.5 | +605 +/- 170 |
+| 104311 | 10.15 | 201.1 | 30.0 | 31 | 1 | 64.1 | -139 +/- 195 |
+| 112918 | 7.71 | 201.1 | 30.1 | 29 | 1 | 85.6 | +787 +/- 317 |
+
+### What I learned
+
+- Counting gaps in arrival time suggested 9-13% lost frames; capture timestamps
+  showed 0 or 1 per episode. Arrival time contains transport jitter.
+- The two drift warnings are probably false: the sign flips between episodes,
+  the values are far above what two crystals normally differ by, and the error
+  bar assumes independent noise while the real jitter comes in bursts. The report
+  now refuses to judge drift on recordings shorter than 60 s.
+- The joint line reported "912 messages could be missing" while the count matched
+  201 Hz: stamps are bursty, so counting gaps over-counts. Joint now reports stalls only.
+- Camera offsets between episodes differ by hours to days although the episodes
+  were recorded minutes apart, so absolute offsets mean nothing across episodes
+  (my earlier guess that they were uptime counters was wrong).
