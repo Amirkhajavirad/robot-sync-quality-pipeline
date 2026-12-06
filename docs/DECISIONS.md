@@ -2,7 +2,8 @@
 
 Choices made while building this project, with the trade-off of each.
 Entries keep their original numbers; "resolved" marks a limitation that a later
-entry fixed.
+entry fixed, and "revised" marks an entry whose first version turned out to be
+wrong or incomplete.
 
 ## Time and data model
 
@@ -136,3 +137,87 @@ entry fixed.
   a generated picture.
 - **D-056** The README has an explicit Limitations section, so nobody has to
   guess what has and has not been tested.
+
+## Real data: scope and setup
+
+- **D-057** Rule change: the project may use public data with a checked license,
+  in addition to synthetic data. Data from my workplace is never used. Cost: the
+  repository's first promise ("all data is synthetic") had to be reworded.
+- **D-058** The public data is the Amplibotics samples dataset (MIT license, MCAP
+  files with protobuf messages). I started with one or two small episodes and
+  later used five. Cost: a gated dataset, so others must request access.
+- **D-059** Real recordings are not committed. The repository stays small and
+  there is no question about redistribution. Cost: results cannot be reproduced
+  without downloading the files.
+- **D-060** I inspect the files and write down predictions before writing the
+  loader, so the loader follows what the data is, not what I expected.
+- **D-061** Development moved to a Python 3.13 environment because a dependency
+  (`lz4`) had no wheel for Python 3.15. The declared minimum stays 3.10.
+
+## Real data: loading
+
+- **D-062** (revised) Streams are aligned on the recorder's `log_time`, and each
+  stream's own payload timestamp is kept separately. First version assumed
+  `log_time` was a wall clock; it is a relative timeline that starts near 1 s.
+- **D-063** Stream rates are estimated from the timestamps, not assumed.
+- **D-064** (refined by D-075) Camera drops are found from gaps in capture
+  time and counted from the gap size, because the camera has no frame counter.
+- **D-065** Static topics carry near-zero placeholder timestamps (about 57
+  microseconds). They are ignored for timing.
+- **D-066** The loader has two layers: a thin MCAP reader and a pure function,
+  `build_recording`, that turns plain records into an episode. The second layer
+  is tested with fake records. Cost: the thin layer is not tested automatically
+  (see D-070).
+- **D-067** One joint topic and one camera topic per load, chosen by name with
+  defaults. Cost: multi-arm and multi-camera episodes need several loads.
+- **D-068** `frame_idx` is arrival order, because the real camera has no
+  counter, and the camera's capture time is kept in `camera_capture_ns`. Cost:
+  counter-based drop detection cannot see drops in real data.
+- **D-069** MCAP support is an optional extra (`pip install -e ".[dev,mcap]"`)
+  and is imported only when a file is read. CI installs only `dev`.
+- **D-070** The MCAP reader layer is checked by hand on real files, not by
+  automated tests. Cost: a change to the `mcap` library or the message fields
+  would not be caught by CI.
+- **D-071** The first quality report run on real data raised three issues. All
+  three came from the report's assumptions, not from the data. They are a
+  finding, not a bug fix target for the synthetic report.
+- **D-072** The event name is read from the `event_type` enum when there is no
+  text label.
+
+## Real data: timing report
+
+- **D-073** Real recordings have their own report type (`RealReport`) instead of
+  loosening the synthetic checks. Cost: two reports to maintain.
+- **D-074** Rates and spans are measured from the timestamps. A nominal rate is
+  optional and is compared with a 5 percent tolerance.
+- **D-075** Lost camera frames are judged on capture timestamps. Gaps in arrival
+  time are shown but are not issues, because late-then-catch-up bursts look like
+  loss. On five episodes arrival time suggested 28 to 49 missing frames, capture
+  time 0 to 2.
+- **D-076** The joint stream has no independent timestamp, so it is checked only
+  for stalls (a gap over 10 times the median) and for a wrong rate.
+- **D-077** Camera clock drift comes from a least-squares fit of the offset
+  against time, with a standard error. A drift issue needs `|drift| - 2 x error`
+  above 100 ppm.
+- **D-078** The real report is a script, not a CLI command, until its checks have
+  been seen on more data.
+- **D-079** (limits D-077) Drift is not judged on recordings shorter than 60 s.
+  The standard error assumes independent noise and real latency noise comes in
+  bursts, so short recordings gave estimates that changed sign between episodes.
+  Cost: with all five episodes shorter than 60 s the drift check has not been
+  shown to work.
+- **D-080** The joint line shows stalls, not "gaps that could hold N messages".
+  Bursty joint timestamps made the second number meaningless (912 of 2058).
+- **D-081** Capture gaps are listed with their position, so a loss at the start
+  of a recording can be told from one in the middle.
+- **D-082** (revised) The camera clock is treated as a continuous counter that is
+  not reset at each recording. The difference between two episodes' offsets
+  matches the gap between their start times, and three episodes imply the same
+  counter start. I do not claim it is system uptime. The first version of this
+  entry withdrew the idea because I read milliseconds as seconds.
+- **D-083** Absolute camera offsets are compared between episodes only after
+  correcting for the recordings' start times. Without that correction the
+  numbers look meaningless.
+- **D-084** Real-data results are reported as observations on five episodes. None
+  of the placeholder limits (5 percent, 10 times, 100 ppm, 60 s) were tuned on
+  them, and the findings are not generalised to other tasks.
