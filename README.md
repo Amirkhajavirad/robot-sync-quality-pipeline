@@ -196,6 +196,12 @@ parameters of the replay function, so tests check the pauses that were requested
 instead of waiting for them. `report` exits with 0, 1 or 2 so scripts and CI can
 act on it.
 
+## Real data check
+
+Before writing a loader for real recordings, I wrote a small script that reports each topic's message count, rate, gaps and the offset between the recorder's `log_time` and the timestamp inside each message. On one real episode from the Amplibotics samples dataset (MIT licensed), the joint-state topics ran at about 201 Hz instead of the nominal 200 Hz and the cameras at 30.1 Hz. The in-message timestamps differed from `log_time` by very different amounts per stream (about 15 minutes for cameras, about 4.6 days for robot state), so I treat `log_time` as the common clock. I had predicted an offset of a few milliseconds; being wrong about that changed my design.
+
+Details and the full per-topic table: [docs/real-data-notes.md](docs/real-data-notes.md).
+
 ## Limitations
 
 - Everything is synthetic. It has not been run on real robot recordings.
@@ -209,7 +215,7 @@ act on it.
   estimate.
 - Replay shows recorded timestamps as they are, so a stream with wrong
   timestamps appears in the wrong place, and its pacing is approximate.
-- Parquet is the only storage format. There is no MCAP or ROS 2 bag support.
+- The pipeline and its detectors are built and tested on synthetic data. So far, one real MCAP episode has only been inspected, not run through the pipeline
 
 ## Tests and CI
 
