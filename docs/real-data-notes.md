@@ -85,3 +85,32 @@ placeholders on static topics. For cameras, judge dropped frames from gaps in
 capture timestamps and confirm with the message count. Estimate the camera clock
 offset from the data (median of log_time minus capture time) and its drift.
 
+## Milestone 10: loading one real episode
+
+Loaded /robot_left/state (1551 samples, 6 joints), /camera_global_left/image
+(233 frames) and 11 events. Parquet round trip was identical. Event names come
+from the `event_type` enum: EPISODE_START, SUBTASK_START (5), SUBTASK_END (4),
+EPISODE_END. Two SUBTASK_START events share t = 0.000 s, and EPISODE_END is
+about 266 ms after the last SUBTASK_END. The event messages also carry
+`subtask` and `result` fields that I do not read yet.
+
+### Predictions vs results
+
+| Prediction | Result | Right / wrong |
+|---|---|---|
+| 1551 joint samples, 233 frames, 11 events | same | Right |
+| Parquet round trip identical | identical | Right |
+| Quality report: joint count mismatch | expected 1523, got 1551 | Right |
+| Quality report: about 5 extra camera frames | 5 more than expected | Right |
+| Quality report: no clock readings | no readings recorded | Right |
+
+### Why a probably healthy episode got three issues
+
+- joint (+28): the event window is 7.61 s but the joint stream spans about
+  7.71 s (about +20), the real rate is about 201 Hz not 200 (about +8), and n
+  intervals mean n+1 messages (+1).
+- camera (+5): same three effects at 30 Hz.
+- clock: this recording has no wall/monotonic readings at all.
+
+These are false alarms. The report assumes the event window equals the
+recording window and the rate equals the nominal rate. Neither holds here.
