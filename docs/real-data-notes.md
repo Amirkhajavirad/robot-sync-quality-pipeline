@@ -137,6 +137,7 @@ error. Four episodes, all from the waste_disposal task, all recorded on 2026-08-
 | 103129 | 12.46 | 201.0 | 30.0 | 49 | 0 | 76.5 | +605 +/- 170 |
 | 104311 | 10.15 | 201.1 | 30.0 | 31 | 1 | 64.1 | -139 +/- 195 |
 | 112918 | 7.71 | 201.1 | 30.1 | 29 | 1 | 85.6 | +787 +/- 317 |
+| 115658 (2026-08-03) | 11.23 | 201.0 | 29.8 | 35 | 2 | 106.4 | -715 +/- 290 (not judged) |
 
 ### What I learned
 
@@ -148,6 +149,12 @@ error. Four episodes, all from the waste_disposal task, all recorded on 2026-08-
   now refuses to judge drift on recordings shorter than 60 s.
 - The joint line reported "912 messages could be missing" while the count matched
   201 Hz: stamps are bursty, so counting gaps over-counts. Joint now reports stalls only.
-- Camera offsets between episodes differ by hours to days although the episodes
-  were recorded minutes apart, so absolute offsets mean nothing across episodes
-  (my earlier guess that they were uptime counters was wrong).
+- Camera offsets (capture - log_time) are in milliseconds: about 5,890 s, 5,912 s,
+  6,613 s and 891 s. I first misread them as seconds and wrongly withdrew the idea
+  that the camera stamps are a running counter. Cross-check: the difference between
+  two episodes' offsets matches the gap between their file-name start times
+  (21.37 s vs 21 s; 701.77 s vs 702 s), and the implied counter start is the same
+  for three episodes (08:52:57.4-57.7). Episode 112918 implies a different start
+  (11:14:26.6), so the counter was restarted between recordings. I can say the
+  camera clock is a continuous counter; I cannot tell from this data whether it is
+  system uptime or time since the camera driver started.
