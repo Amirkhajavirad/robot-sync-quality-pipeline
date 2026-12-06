@@ -198,7 +198,7 @@ act on it.
 
 ## Real data check
 
-Before writing a loader for real recordings, I wrote a small script that reports each topic's message count, rate, gaps and the offset between the recorder's `log_time` and the timestamp inside each message. On one real episode from the Amplibotics samples dataset (MIT licensed), the joint-state topics ran at about 201 Hz instead of the nominal 200 Hz and the cameras at 30.1 Hz. The in-message timestamps differed from `log_time` by very different amounts per stream (about 15 minutes for cameras, about 4.6 days for robot state), so I treat `log_time` as the common clock. I had predicted an offset of a few milliseconds; being wrong about that changed my design.
+Before writing a loader for real recordings, I wrote small scripts that report each topic's message count, rate and gaps, and compare the recorder's log_time with the timestamp inside each message. On one real episode from the Amplibotics samples dataset (MIT licensed), the joint-state topics ran at about 201 Hz instead of the nominal 200 Hz and the cameras at 30.1 Hz. log_time turned out to be a relative timeline starting near zero, while the in-message timestamps live on three different clocks: UTC wall time for events, a counter of about 4.6 days for robot state, and another of about 15 minutes for cameras. I had predicted a few milliseconds of offset; being wrong about that changed my plan for the loader.
 
 Details and the full per-topic table: [docs/real-data-notes.md](docs/real-data-notes.md).
 

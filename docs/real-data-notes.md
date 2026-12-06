@@ -54,21 +54,34 @@ One message each: 4 x camera extrinsics, 4 x camera info, 2 x dh_parameters,
 | 6 | 0 duplicates for state and command, maybe a few for cameras | 0 everywhere | Right |
 | 7 | tf, events and calibration topics have exactly 1 message | Right for calibration, info, extrinsics, dh_parameters, tf_static. /tf has 3101 and /episode/events has 11 | Half wrong (I misread the "Count" column of the dataset card) |
 
+## Clock bases (from scripts/inspect_times.py)
+
+log_time starts at about 0.94 s, so it is a relative timeline, not Unix time.
+
+| Stream | In-message timestamp (first message) | What it looks like |
+|---|---|---|
+| /episode/events | 2026-08-17T18:29:18.087 UTC | wall clock (matches the time in the file name) |
+| robot and tool state/command | 399,251.49 s (about 4.62 days) | a counter; looks like an uptime-style clock (my inference) |
+| cameras | about 892.3 s (about 14.9 min) | a different counter (my inference) |
+| info, dh_parameters | 56,864 ns | placeholder, not a real time |
+
+Facts: for robot and tool topics, in-message timestamp minus log_time is constant
+to 0.01 ms (399,250.55 s), so log_time was derived from that clock. For cameras
+the difference jitters by about 50-85 ms per camera. File order is not time
+order across topics (per topic it is). robot_X/command and tool_X/command carry
+identical timestamps.
+
 ## What surprised me
 
-The timestamps inside the messages are not on the recorder's clock at all.
-Cameras are about 15 minutes off, robot state and commands about 4.6 days off,
-and events about 57 years off. For state and commands the offset is exactly
-constant, so those stamps are probably derived from log_time plus a fixed
-shift. Also, commands run faster than state (207 vs 201 Hz), and the camera
-max gap is about two frame periods even though the message count matches
-30 Hz exactly.
+I assumed log_time was wall-clock time and the in-message stamp was the same
+clock plus a small delay. In fact log_time is a relative timeline, and the
+in-message stamps live on three different clocks (wall time, and two counters).
 
 ## What this means for the loader (milestone 10)
 
-Use log_time as the one common clock to align streams, and keep the in-message
-timestamps as separate data to investigate. Do not assume nominal rates or a
-frame counter: estimate rates from the data, and judge camera gaps together
-with the total message count, otherwise normal jitter looks like dropped frames.
-
+Read messages sorted by log_time per topic. Use log_time as the shared timeline,
+keep each stream's own timestamp as a separate column, and ignore the near-zero
+placeholders on static topics. For cameras, judge dropped frames from gaps in
+capture timestamps and confirm with the message count. Estimate the camera clock
+offset from the data (median of log_time minus capture time) and its drift.
 
